@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HumanFlow Studio — Natural Paraphrasing &amp; Structural Refiner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/>
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">HumanFlow Studio</h1>
+                    <p class="text-xs text-slate-500 truncate">Natural Paraphrasing &amp; Voice-Matched Refiner</p>
+                </div>
+            </div>
+
+            <!-- Header Actions -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="historyBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <span class="hidden sm:inline">History</span>
+                    <span id="historyCount" class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-slate-600">0</span>
+                </button>
+
+                <button id="apiKeyBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition-all">
+                    <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                    </svg>
+                    <span class="hidden sm:inline">API Key</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
+
+        <!-- Control Bar Card -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-4">
+            <!-- Row 1: Tone, Depth, Variations -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Tone Selector -->
+                <div class="lg:col-span-6 space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Writing Tone</label>
+                    <div id="toneSelector" class="flex flex-wrap gap-2">
+                        <button type="button" data-tone="Plainspoken & Human" class="tone-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm">
+                            Plainspoken
+                        </button>
+                        <button type="button" data-tone="Natural & Authentic" class="tone-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            Natural
+                        </button>
+                        <button type="button" data-tone="Academic & Scholarly" class="tone-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            Academic
+                        </button>
+                        <button type="button" data-tone="Editorial & Clear" class="tone-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            Editorial
+                        </button>
+                        <button type="button" data-tone="Conversational" class="tone-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            Conversational
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Depth Selector -->
+                <div class="lg:col-span-4 space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Restructure Depth</label>
+                    <div id="depthSelector" class="grid grid-cols-3 gap-2">
+                        <button type="button" data-depth="Light Polish" class="depth-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            Light
+                        </button>
+                        <button type="button" data-depth="Balanced Rewrite" class="depth-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">
+                            Balanced
+                        </button>
+                        <button type="button" data-depth="Deep Restructure" class="depth-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm">
+                            Deep
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Variations Selector -->
+                <div class="lg:col-span-2 space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Variations</label>
+                    <div id="variantSelector" class="grid grid-cols-3 gap-2">
+                        <button type="button" data-variants="1" class="variant-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">1</button>
+                        <button type="button" data-variants="2" class="variant-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm">2</button>
+                        <button type="button" data-variants="3" class="variant-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200">3</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Style Toggles & Protected Terms -->
+            <div class="pt-3 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+                <div class="lg:col-span-8 flex flex-wrap gap-2">
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50/70 border border-indigo-200/70 text-xs font-medium text-indigo-900 cursor-pointer select-none">
+                        <input id="optPreserveLength" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>Preserve Exact Length</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                        <input id="optHumanCadence" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>Anti-Template Cadence</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                        <input id="optVaryRhythm" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>Vary Rhythm</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                        <input id="optActiveVoice" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>Direct Active Voice</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                        <input id="optClauseReorder" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>Reorder Clauses</span>
+                    </label>
+                </div>
+
+                <!-- Protected Terms -->
+                <div class="lg:col-span-4 relative">
+                    <input
+                        id="protectedTermsInput"
+                        type="text"
+                        placeholder="Protected terms (e.g. UTM, 2014, Smith 2024)"
+                        class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Row 3: Optional Voice Matcher -->
+            <details class="pt-3 border-t border-slate-100 group">
+                <summary class="cursor-pointer select-none text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1.5 list-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                    <span>Match Your Own Writing Voice (Optional — paste 1–2 paragraphs you wrote)</span>
+                </summary>
+                <div class="mt-2.5">
+                    <textarea
+                        id="voiceSampleInput"
+                        rows="3"
+                        placeholder="Paste a short sample of your own writing here. HumanFlow will mirror your natural vocabulary level, sentence length, and personal tone..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 resize-y"
+                    ></textarea>
+                </div>
+            </details>
+        </section>
+
+        <!-- Dual Pane Editor -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+
+            <!-- Left Pane: Original Draft -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col overflow-hidden">
+                <!-- Pane Header -->
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-sm font-semibold text-slate-800">Original Draft</span>
+                        <span id="inputClicheBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 truncate">
+                            0 stiff phrases
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="sampleBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors">
+                            Sample
+                        </button>
+                        <button id="clearBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:bg-slate-200/70 transition-colors">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input Textarea -->
+                <div class="flex-1 p-4">
+                    <textarea
+                        id="inputText"
+                        rows="11"
+                        placeholder="Paste your draft here to restructure sentences, remove stiff transitions, and keep your original meaning and full length..."
+                        class="w-full h-full min-h-[240px] resize-y border-0 focus:outline-none focus:ring-0 text-sm sm:text-[15px] leading-relaxed text-slate-800 placeholder-slate-400 bg-transparent"
+                    ></textarea>
+                </div>
+
+                <!-- Input Metrics & Primary CTA -->
+                <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/60 space-y-3">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                        <span id="inputWords" class="font-medium text-slate-700">0w · 0s</span>
+                        <span>•</span>
+                        <span>Rhythm: <strong id="inputRhythm" class="text-slate-700">—</strong></span>
+                        <span>•</span>
+                        <span>Vocab: <strong id="inputVocab" class="text-slate-700">—</strong></span>
+                        <span>•</span>
+                        <span>Ease: <strong id="inputReadability" class="text-slate-700">—</strong></span>
+                    </div>
+
+                    <button
+                        id="processBtn"
+                        type="button"
+                        class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                        <svg id="processIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                            <path d="M3 3v5h5"/>
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                            <path d="M16 16h5v5"/>
+                        </svg>
+                        <svg id="processSpinner" xmlns="http://www.w3.org/2000/svg" class="hidden w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <span id="processBtnText">Restructure &amp; Paraphrase</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Pane: Refined Output -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col overflow-hidden">
+                <!-- Pane Header -->
+                <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-sm font-semibold text-slate-800">Refined Version</span>
+                        <span id="lengthMatchBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                            100% length
+                        </span>
+                        <span id="outputClicheBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold">
+                            0 flags
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button id="diffToggleBtn" type="button" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 transition-colors">
+                            Diff
+                        </button>
+                        <button id="iterateBtn" type="button" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 transition-colors" title="Send this output back to the input box for another pass">
+                            Re-edit
+                        </button>
+                        <button id="copyBtn" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-slate-800 hover:bg-slate-900 disabled:opacity-40 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                            </svg>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Variant Tabs Bar -->
+                <div id="variantTabsBar" class="hidden px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center gap-2 overflow-x-auto">
+                </div>
+
+                <!-- Output Body -->
+                <div class="flex-1 p-4 relative flex flex-col">
+                    <!-- Empty State -->
+                    <div id="emptyState" class="flex-1 min-h-[240px] flex flex-col items-center justify-center text-center px-4 py-8">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">Your restructured prose will appear here</p>
+                        <p class="text-xs text-slate-500 mt-1 max-w-xs">
+                            Paste your text on the left, choose your tone and depth, then tap <strong>Restructure &amp; Paraphrase</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Loading Skeleton -->
+                    <div id="loadingState" class="hidden flex-1 min-h-[240px] space-y-3 py-2">
+                        <div class="h-4 bg-slate-200/80 rounded-lg w-11/12 animate-pulse"></div>
+                        <div class="h-4 bg-slate-200/80 rounded-lg w-full animate-pulse"></div>
+                        <div class="h-4 bg-slate-200/80 rounded-lg w-10/12 animate-pulse"></div>
+                        <div class="h-4 bg-slate-200/80 rounded-lg w-full animate-pulse"></div>
+                        <div class="h-4 bg-slate-200/80 rounded-lg w-8/12 animate-pulse"></div>
+                        <div class="pt-4 flex items-center gap-2 text-xs text-indigo-600 font-medium">
+                            <span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
+                            <span>Rebuilding sentence flow while preserving full length...</span>
+                        </div>
+                    </div>
+
+                    <!-- Editable Output Textarea -->
+                    <textarea
+                        id="outputText"
+                        rows="11"
+                        class="hidden w-full flex-1 min-h-[240px] resize-y border-0 focus:outline-none focus:ring-0 text-sm sm:text-[15px] leading-relaxed text-slate-800 bg-transparent"
+                    ></textarea>
+
+                    <!-- Visual Diff View -->
+                    <div
+                        id="diffView"
+                        class="hidden w-full flex-1 min-h-[240px] overflow-y-auto text-sm sm:text-[15px] leading-relaxed text-slate-800 whitespace-pre-wrap"
+                    ></div>
+                </div>
+
+                <!-- Output Metrics Footer -->
+                <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span id="outputWords" class="font-medium text-slate-700">0w · 0s</span>
+                        <span>•</span>
+                        <span>Rhythm: <strong id="outputRhythm" class="text-slate-700">—</strong></span>
+                        <span>•</span>
+                        <span>Vocab: <strong id="outputVocab" class="text-slate-700">—</strong></span>
+                        <span>•</span>
+                        <span>Ease: <strong id="outputReadability" class="text-slate-700">—</strong></span>
+                    </div>
+                    <span id="changePercentBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        0% restructured
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Structural Changes Breakdown Card -->
+        <section id="improvementsCard" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Key Structural &amp; Stylistic Changes</h2>
+            <ul id="improvementsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs sm:text-sm text-slate-700">
+            </ul>
+        </section>
+    </main>
+
+    <!-- API Key Settings Modal -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Gemini API Key Settings</h3>
+                <button id="closeApiModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Inside Canvas Preview, the connection works automatically with no key required. If you host this file on your own site (such as GitHub Pages), paste your free Gemini API key from <strong>Google AI Studio</strong> below. It is saved only in your browser.
+            </p>
+            <div class="space-y-1.5">
+                <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700">Your Gemini API Key (optional in preview)</label>
+                <input
+                    id="apiKeyInput"
+                    type="password"
+                    placeholder="AIza..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                >
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button id="clearApiKeyBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                    Remove Key
+                </button>
+                <button id="saveApiKeyBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">
+                    Save Key
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Recent Refinements</h3>
+                <div class="flex items-center gap-2">
+                    <button id="clearHistoryBtn" type="button" class="text-xs font-medium text-rose-600 hover:underline">Clear All</button>
+                    <button id="closeHistoryModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div id="historyList" class="p-4 overflow-y-auto space-y-2.5 flex-1">
+                <p class="text-xs text-slate-500 text-center py-8">No history yet. Your refined drafts will be saved here.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-md pointer-events-none space-y-2"></div>
+
+    <!-- Application Script -->
+    <script>
+        // ==========================================
+        // 1. Configuration & State
+        // ==========================================
+        const STORAGE_KEY_API = 'humanflow_gemini_api_key';
+        const STORAGE_KEY_HISTORY = 'humanflow_history_v1';
+
+        // Common stiff, robotic, or formulaic phrases to detect
+        const STIFF_PHRASES = [
+            "in today's rapidly",
+            "digital landscape",
+            "it is important to note",
+            "plays a pivotal role",
+            "rich tapestry",
+            "tapestry of",
+            "delve into",
+            "delve",
+            "furthermore",
+            "moreover",
+            "consequently",
+            "additionally",
+            "ultimately",
+            "notably",
+            "in conclusion",
+            "serves as a testament",
+            "serves as",
+            "testament to",
+            "leverage",
+            "utilize",
+            "operationalize",
+            "facilitate",
+            "foster deeper",
+            "underscores the importance",
+            "multifaceted",
+            "ever-evolving",
+            "game-changer",
+            "in the realm of",
+            "does more than just",
+            "not only",
+            "core component",
+            "primary aim",
+            "rather than traditional",
+            "resulting material"
+        ];
+
+        const SAMPLE_TEXT = `The campus composting program emerged in 2014 as a core component of the university's Sustainable Campus Flagship Project. Its primary aim involves diverting organic matter from regional landfills by processing cafeteria food scraps and campus green debris into high-quality compost. Rather than traditional disposal, the resulting material improves the university's expansive grounds as a natural soil conditioner and fertilizer. This initiative does more than just reduce waste; it actively operationalizes circular economy concepts. Consequently, the program serves as a testament to how higher education institutions can leverage practical environmental strategies to foster deeper community engagement.`;
+
+        const state = {
+            tone: 'Plainspoken & Human',
+            depth: 'Deep Restructure',
+            variantCount: 2,
+            isLoading: false,
+            variants: [],
+            activeVariantIndex: 0,
+            showDiff: false,
+            lastOriginalText: '',
+            history: []
+        };
+
+        // ==========================================
+        // 2. DOM References
+        // ==========================================
+        const inputTextEl = document.getElementById('inputText');
+        const outputTextEl = document.getElementById('outputText');
+        const diffViewEl = document.getElementById('diffView');
+        const emptyStateEl = document.getElementById('emptyState');
+        const loadingStateEl = document.getElementById('loadingState');
+
+        const inputWordsEl = document.getElementById('inputWords');
+        const inputRhythmEl = document.getElementById('inputRhythm');
+        const inputVocabEl = document.getElementById('inputVocab');
+        const inputReadabilityEl = document.getElementById('inputReadability');
+        const inputClicheBadge = document.getElementById('inputClicheBadge');
+
+        const outputWordsEl = document.getElementById('outputWords');
+        const outputRhythmEl = document.getElementById('outputRhythm');
+        const outputVocabEl = document.getElementById('outputVocab');
+        const outputReadabilityEl = document.getElementById('outputReadability');
+        const lengthMatchBadge = document.getElementById('lengthMatchBadge');
+        const outputClicheBadge = document.getElementById('outputClicheBadge');
+        const changePercentBadge = document.getElementById('changePercentBadge');
+
+        const processBtn = document.getElementById('processBtn');
+        const processIcon = document.getElementById('processIcon');
+        const processSpinner = document.getElementById('processSpinner');
+        const processBtnText = document.getElementById('processBtnText');
+
+        const sampleBtn = document.getElementById('sampleBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const iterateBtn = document.getElementById('iterateBtn');
+        const diffToggleBtn = document.getElementById('diffToggleBtn');
+        const variantTabsBar = document.getElementById('variantTabsBar');
+
+        const improvementsCard = document.getElementById('improvementsCard');
+        const improvementsList = document.getElementById('improvementsList');
+
+        const optPreserveLength = document.getElementById('optPreserveLength');
+        const optHumanCadence = document.getElementById('optHumanCadence');
+        const optVaryRhythm = document.getElementById('optVaryRhythm');
+        const optActiveVoice = document.getElementById('optActiveVoice');
+        const optClauseReorder = document.getElementById('optClauseReorder');
+        const protectedTermsInput = document.getElementById('protectedTermsInput');
+        const voiceSampleInput = document.getElementById('voiceSampleInput');
+
+        // Modals
+        const apiKeyBtn = document.getElementById('apiKeyBtn');
+        const apiKeyDot = document.getElementById('apiKeyDot');
+        const apiKeyModal = document.getElementById('apiKeyModal');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const closeApiModalBtn = document.getElementById('closeApiModalBtn');
+        const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+        const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+
+        const historyBtn = document.getElementById('historyBtn');
+        const historyCountEl = document.getElementById('historyCount');
+        const historyModal = document.getElementById('historyModal');
+        const historyListEl = document.getElementById('historyList');
+        const closeHistoryModalBtn = document.getElementById('closeHistoryModalBtn');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        const toastContainer = document.getElementById('toastContainer');
+
+        // ==========================================
+        // 3. Toast Helper (No alert/confirm)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const colors = {
+                info: 'bg-slate-900 text-white',
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-600 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==========================================
+        // 4. Prose Analytics Engine
+        // ==========================================
+        function countSyllables(word) {
+            const clean = word.toLowerCase().replace(/[^a-z]/g, '');
+            if (!clean) return 0;
+            if (clean.length <= 3) return 1;
+            const trimmed = clean.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '');
+            const matches = trimmed.match(/[aeiouy]{1,2}/g);
+            return matches ? Math.max(1, matches.length) : 1;
+        }
+
+        function analyzeProse(text) {
+            const trimmed = (text || '').trim();
+            if (!trimmed) {
+                return { words: 0, sentences: 0, rhythm: '—', vocab: '—', readability: '—', cliches: [] };
+            }
+
+            const words = trimmed.split(/\s+/).filter(Boolean);
+            const wordCount = words.length;
+
+            const rawSentences = trimmed.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 0);
+            const sentenceCount = Math.max(1, rawSentences.length);
+
+            // Sentence length standard deviation (rhythm variety)
+            const lengths = rawSentences.map(s => s.trim().split(/\s+/).filter(Boolean).length);
+            const mean = lengths.reduce((a, b) => a + b, 0) / lengths.length;
+            const variance = lengths.reduce((sum, len) => sum + Math.pow(len - mean, 2), 0) / lengths.length;
+            const stdDev = Math.sqrt(variance);
+
+            let rhythmLabel = 'Uniform';
+            if (stdDev >= 6.5) rhythmLabel = `Dynamic (${stdDev.toFixed(1)})`;
+            else if (stdDev >= 3.5) rhythmLabel = `Balanced (${stdDev.toFixed(1)})`;
+            else rhythmLabel = `Uniform (${stdDev.toFixed(1)})`;
+
+            // Vocabulary diversity (type-token ratio)
+            const normalizedWords = words.map(w => w.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean);
+            const uniqueCount = new Set(normalizedWords).size;
+            const vocabPct = normalizedWords.length > 0 ? Math.round((uniqueCount / normalizedWords.length) * 100) : 0;
+
+            // Flesch Reading Ease
+            const totalSyllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
+            const flesch = Math.round(206.835 - 1.015 * (wordCount / sentenceCount) - 84.6 * (totalSyllables / wordCount));
+            const clampedFlesch = Math.max(0, Math.min(100, flesch));
+
+            // Detect stiff / formulaic phrases
+            const lower = trimmed.toLowerCase();
+            const foundCliches = STIFF_PHRASES.filter(phrase => {
+                const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                return new RegExp(`\\b${escaped}\\b`, 'i').test(lower);
+            });
+
+            return {
+                words: wordCount,
+                sentences: sentenceCount,
+                rhythm: rhythmLabel,
+                vocab: `${vocabPct}%`,
+                readability: `${clampedFlesch}/100`,
+                cliches: foundCliches
+            };
+        }
+
+        function updateInputAnalytics() {
+            const stats = analyzeProse(inputTextEl.value);
+            inputWordsEl.textContent = `${stats.words}w · ${stats.sentences}s`;
+            inputRhythmEl.textContent = stats.rhythm;
+            inputVocabEl.textContent = stats.vocab;
+            inputReadabilityEl.textContent = stats.readability;
+
+            if (stats.cliches.length > 0) {
+                inputClicheBadge.textContent = `${stats.cliches.length} stiff ${stats.cliches.length === 1 ? 'phrase' : 'phrases'}`;
+                inputClicheBadge.title = `Detected: ${stats.cliches.join(', ')}`;
+                inputClicheBadge.classList.remove('hidden');
+            } else {
+                inputClicheBadge.classList.add('hidden');
+            }
+        }
+
+        function updateOutputAnalytics() {
+            const outText = outputTextEl.value;
+            const stats = analyzeProse(outText);
+            outputWordsEl.textContent = `${stats.words}w · ${stats.sentences}s`;
+            outputRhythmEl.textContent = stats.rhythm;
+            outputVocabEl.textContent = stats.vocab;
+            outputReadabilityEl.textContent = stats.readability;
+
+            // Length match ratio
+            const origWords = state.lastOriginalText ? analyzeProse(state.lastOriginalText).words : 0;
+            if (origWords > 0 && stats.words > 0) {
+                const pct = Math.round((stats.words / origWords) * 100);
+                lengthMatchBadge.textContent = `${pct}% length (${stats.words}/${origWords}w)`;
+                lengthMatchBadge.classList.remove('hidden');
+            } else {
+                lengthMatchBadge.classList.add('hidden');
+            }
+
+            // Output stiff phrase check
+            if (stats.words > 0) {
+                outputClicheBadge.classList.remove('hidden', 'bg-amber-100', 'text-amber-800', 'bg-emerald-50', 'text-emerald-700');
+                if (stats.cliches.length > 0) {
+                    outputClicheBadge.textContent = `${stats.cliches.length} stiff ${stats.cliches.length === 1 ? 'flag' : 'flags'}`;
+                    outputClicheBadge.title = `Consider tweaking: ${stats.cliches.join(', ')}`;
+                    outputClicheBadge.classList.add('bg-amber-100', 'text-amber-800');
+                } else {
+                    outputClicheBadge.textContent = '0 stiff flags';
+                    outputClicheBadge.title = 'No common formulaic phrases detected';
+                    outputClicheBadge.classList.add('bg-emerald-50', 'text-emerald-700');
+                }
+            } else {
+                outputClicheBadge.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 5. Word-Level Diff Engine
+        // ==========================================
+        function computeWordDiff(original, revised) {
+            const a = original.trim().split(/\s+/).filter(Boolean);
+            const b = revised.trim().split(/\s+/).filter(Boolean);
+
+            // LCS DP table (capped for performance on very long inputs)
+            if (a.length * b.length > 180000) {
+                return { html: escapeHtml(revised), changePct: 100 };
+            }
+
+            const m = a.length;
+            const n = b.length;
+            const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+
+            for (let i = m - 1; i >= 0; i--) {
+                for (let j = n - 1; j >= 0; j--) {
+                    if (a[i].toLowerCase() === b[j].toLowerCase()) {
+                        dp[i][j] = dp[i + 1][j + 1] + 1;
+                    } else {
+                        dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+                    }
+                }
+            }
+
+            const parts = [];
+            let i = 0, j = 0, sameCount = 0;
+            while (i < m && j < n) {
+                if (a[i].toLowerCase() === b[j].toLowerCase()) {
+                    parts.push(escapeHtml(b[j]));
+                    sameCount++;
+                    i++;
+                    j++;
+                } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+                    parts.push(`<del class="bg-rose-100 text-rose-700 line-through px-1 rounded">${escapeHtml(a[i])}</del>`);
+                    i++;
+                } else {
+                    parts.push(`<ins class="bg-emerald-100 text-emerald-800 no-underline px-1 rounded font-medium">${escapeHtml(b[j])}</ins>`);
+                    j++;
+                }
+            }
+            while (i < m) {
+                parts.push(`<del class="bg-rose-100 text-rose-700 line-through px-1 rounded">${escapeHtml(a[i])}</del>`);
+                i++;
+            }
+            while (j < n) {
+                parts.push(`<ins class="bg-emerald-100 text-emerald-800 no-underline px-1 rounded font-medium">${escapeHtml(b[j])}</ins>`);
+                j++;
+            }
+
+            const maxLen = Math.max(m, n, 1);
+            const changePct = Math.round(((maxLen - sameCount) / maxLen) * 100);
+            return { html: parts.join(' '), changePct };
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ==========================================
+        // 6. Gemini API Call with Exponential Backoff
+        // ==========================================
+        async function callGeminiWithRetry(payload, maxRetries = 3) {
+            const savedKey = (localStorage.getItem(STORAGE_KEY_API) || '').trim();
+            // Leave empty string when no custom key is stored so Canvas runtime injects it automatically
+            const apiKey = savedKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        return await response.json();
+                    }
+
+                    // Handle auth errors immediately without pointless retries
+                    if (response.status === 400 || response.status === 401 || response.status === 403) {
+                        const errData = await response.json().catch(() => ({}));
+                        const errMsg = errData?.error?.message || 'API key required when hosted outside preview.';
+                        throw new Error(`AUTH_ERROR:${errMsg}`);
+                    }
+
+                    if (attempt === maxRetries) {
+                        throw new Error(`Server returned status ${response.status}`);
+                    }
+                } catch (err) {
+                    if (err.message && err.message.startsWith('AUTH_ERROR:')) {
+                        throw err;
+                    }
+                    if (attempt === maxRetries) {
+                        throw err;
+                    }
+                }
+
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+        }
+
+        async function handleProcess() {
+            const sourceText = inputTextEl.value.trim();
+            if (!sourceText) {
+                showToast('Please paste some text into the Original Draft box first.', 'warning');
+                inputTextEl.focus();
+                return;
+            }
+
+            if (state.isLoading) return;
+            setLoading(true);
+            state.lastOriginalText = sourceText;
+
+            try {
+                const sourceStats = analyzeProse(sourceText);
+                const sourceParagraphs = sourceText.split(/\n\s*\n/).filter(Boolean).length;
+                const directives = [];
+
+                if (optPreserveLength.checked) {
+                    const minWords = Math.max(1, Math.round(sourceStats.words * 0.95));
+                    const maxWords = Math.round(sourceStats.words * 1.08);
+                    directives.push(`STRICT LENGTH PRESERVATION: The original text is ${sourceStats.words} words across ${sourceParagraphs} paragraph(s). Keep EVERY variation between ${minWords} and ${maxWords} words with the exact same paragraph count. Never shorten, summarize, or drop any detail.`);
+                }
+                if (optHumanCadence.checked) {
+                    directives.push("ANTI-TEMPLATE HUMAN PROSE: Write in plain, grounded, everyday English like a real person drafting a report—never like a polished press release. STRICTLY FORBIDDEN: never use 'does more than just X; it Ys Z', never use 'not only X, but also Y', never start sentences with 'Consequently,', 'Furthermore,', 'Moreover,', 'Additionally,', 'Ultimately,', or 'Notably,', never use semicolons for dramatic contrast, and never use inflated buzzwords like 'operationalizes', 'emerged as a core component', 'primary aim involves', 'serves as', 'utilizes', 'facilitates', 'leverage', 'resulting material', or 'rather than traditional'.");
+                }
+                if (optVaryRhythm.checked) {
+                    directives.push("Uneven natural rhythm: mix short, direct sentences (6–12 words) with longer plain explanations (18–26 words). Do not repeat the same sentence opening pattern twice in a row.");
+                }
+                if (optActiveVoice.checked) {
+                    directives.push("Use concrete, active subjects (who or what does the action) instead of abstract noun subjects like 'This initiative', 'Its primary aim', or 'The resulting material'.");
+                }
+                if (optClauseReorder.checked) {
+                    directives.push("Reorganize how each sentence presents its idea—start with a date, a concrete noun, a cause, or a straightforward observation instead of mirroring the original clause order.");
+                }
+
+                const protectedTerms = protectedTermsInput.value
+                    .split(',')
+                    .map(t => t.trim())
+                    .filter(Boolean);
+                const protectedRule = protectedTerms.length > 0
+                    ? `\n- PROTECTED TERMS: Keep these exact words/phrases unchanged in every variation: ${protectedTerms.join(', ')}.`
+                    : '';
+
+                const voiceSample = voiceSampleInput.value.trim();
+                const voiceRule = voiceSample
+                    ? `\n- VOICE MATCHING: Closely mirror the vocabulary level, sentence habits, and natural flow of this author's own writing sample:\n"""\n${voiceSample.slice(0, 1200)}\n"""`
+                    : '';
+
+                const systemInstruction = `You are a plainspoken human editor who restructures stiff, overly polished drafts into natural, direct human prose while keeping 100% of the original facts, details, numbers, dates, and citations intact.
+
+Settings:
+- Target Tone: ${state.tone}
+- Restructuring Depth: ${state.depth} (Light Polish = smooth stiff phrasing; Balanced Rewrite = natural rephrasing and cleaner syntax; Deep Restructure = rebuild every sentence from scratch in ordinary, grounded human phrasing with zero rhetorical polish or templates, while preserving full length and every detail).
+- Rules:
+  - ${directives.join('\n  - ')}${protectedRule}${voiceRule}
+- Prefer simple, clear, slightly understated everyday phrasing over slick transitions.
+- Make each of the ${state.variantCount} variation(s) genuinely distinct in sentence openings and structure.
+- Return strictly valid JSON matching the schema.`;
+
+                const payload = {
+                    contents: [
+                        {
+                            role: 'user',
+                            parts: [{ text: `Rewrite and restructure the following draft into ${state.variantCount} distinct, natural variation(s):\n\n${sourceText}` }]
+                        }
+                    ],
+                    systemInstruction: {
+                        parts: [{ text: systemInstruction }]
+                    },
+                    generationConfig: {
+                        temperature: state.depth === 'Deep Restructure' ? 0.95 : 0.85,
+                        topP: 0.95,
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                variants: {
+                                    type: 'ARRAY',
+                                    items: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            text: { type: 'STRING' },
+                                            changes: {
+                                                type: 'ARRAY',
+                                                items: { type: 'STRING' }
+                                            }
+                                        },
+                                        required: ['text', 'changes']
+                                    }
+                                }
+                            },
+                            required: ['variants']
+                        }
+                    }
+                };
+
+                const result = await callGeminiWithRetry(payload);
+                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJson) {
+                    throw new Error('No response content returned.');
+                }
+
+                const parsed = JSON.parse(rawJson);
+                if (!parsed.variants || !Array.isArray(parsed.variants) || parsed.variants.length === 0) {
+                    throw new Error('Unexpected response format.');
+                }
+
+                state.variants = parsed.variants;
+                state.activeVariantIndex = 0;
+                state.showDiff = false;
+
+                renderVariants();
+                saveToHistory(sourceText, state.variants[0].text);
+                showToast(`Generated ${state.variants.length} refined ${state.variants.length === 1 ? 'variation' : 'variations'}.`, 'success');
+
+            } catch (err) {
+                if (err.message && err.message.startsWith('AUTH_ERROR:')) {
+                    showToast('Hosting externally? Tap "API Key" in the top right to add your Gemini API key.', 'error');
+                    openApiKeyModal();
+                } else {
+                    showToast('Could not refine the text right now. Please try again.', 'error');
+                }
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // ==========================================
+        // 7. Rendering & UI Updates
+        // ==========================================
+        function setLoading(loading) {
+            state.isLoading = loading;
+            processBtn.disabled = loading;
+
+            if (loading) {
+                processIcon.classList.add('hidden');
+                processSpinner.classList.remove('hidden');
+                processBtnText.textContent = 'Restructuring...';
+
+                emptyStateEl.classList.add('hidden');
+                outputTextEl.classList.add('hidden');
+                diffViewEl.classList.add('hidden');
+                loadingStateEl.classList.remove('hidden');
+                variantTabsBar.classList.add('hidden');
+                improvementsCard.classList.add('hidden');
+                lengthMatchBadge.classList.add('hidden');
+                outputClicheBadge.classList.add('hidden');
+                changePercentBadge.classList.add('hidden');
+
+                copyBtn.disabled = true;
+                iterateBtn.disabled = true;
+                diffToggleBtn.disabled = true;
+            } else {
+                processIcon.classList.remove('hidden');
+                processSpinner.classList.add('hidden');
+                processBtnText.textContent = 'Restructure & Paraphrase';
+                loadingStateEl.classList.add('hidden');
+
+                if (state.variants.length === 0) {
+                    emptyStateEl.classList.remove('hidden');
+                }
+            }
+        }
+
+        function renderVariants() {
+            if (!state.variants.length) return;
+
+            emptyStateEl.classList.add('hidden');
+            copyBtn.disabled = false;
+            iterateBtn.disabled = false;
+            diffToggleBtn.disabled = false;
+
+            // Render tabs if > 1 variant
+            if (state.variants.length > 1) {
+                variantTabsBar.innerHTML = '';
+                state.variants.forEach((_, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    const isActive = idx === state.activeVariantIndex;
+                    btn.className = `px-3 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 ${
+                        isActive
+                            ? 'bg-indigo-600 text-white shadow-sm'
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                    }`;
+                    btn.textContent = `Variation ${idx + 1}`;
+                    btn.addEventListener('click', () => {
+                        state.activeVariantIndex = idx;
+                        renderVariants();
+                    });
+                    variantTabsBar.appendChild(btn);
+                });
+                variantTabsBar.classList.remove('hidden');
+            } else {
+                variantTabsBar.classList.add('hidden');
+            }
+
+            const current = state.variants[state.activeVariantIndex];
+            outputTextEl.value = current.text || '';
+
+            // Compute diff & change percentage
+            const diffResult = computeWordDiff(state.lastOriginalText, current.text || '');
+            diffViewEl.innerHTML = diffResult.html;
+            changePercentBadge.textContent = `${diffResult.changePct}% restructured`;
+            changePercentBadge.classList.remove('hidden');
+
+            // Toggle diff vs editable textarea
+            if (state.showDiff) {
+                outputTextEl.classList.add('hidden');
+                diffViewEl.classList.remove('hidden');
+                diffToggleBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-300');
+            } else {
+                diffViewEl.classList.add('hidden');
+                outputTextEl.classList.remove('hidden');
+                diffToggleBtn.classList.remove('bg-indigo-50', 'text-indigo-700', 'border-indigo-300');
+            }
+
+            // Render changes list
+            if (current.changes && current.changes.length > 0) {
+                improvementsList.innerHTML = '';
+                current.changes.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-start gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100';
+                    li.innerHTML = `<span class="text-indigo-500 font-bold mt-0.5">•</span><span>${escapeHtml(item)}</span>`;
+                    improvementsList.appendChild(li);
+                });
+                improvementsCard.classList.remove('hidden');
+            } else {
+                improvementsCard.classList.add('hidden');
+            }
+
+            updateOutputAnalytics();
+        }
+
+        // ==========================================
+        // 8. History Management
+        // ==========================================
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+                state.history = raw ? JSON.parse(raw) : [];
+            } catch {
+                state.history = [];
+            }
+            historyCountEl.textContent = String(state.history.length);
+        }
+
+        function saveToHistory(original, refined) {
+            const entry = {
+                id: Date.now(),
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                tone: state.tone,
+                depth: state.depth,
+                original,
+                refined
+            };
+            state.history.unshift(entry);
+            state.history = state.history.slice(0, 15);
+            try {
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(state.history));
+            } catch {
+                // Ignore storage quota issues
+            }
+            historyCountEl.textContent = String(state.history.length);
+        }
+
+        function renderHistoryList() {
+            if (!state.history.length) {
+                historyListEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">No history yet. Your refined drafts will be saved here.</p>';
+                return;
+            }
+            historyListEl.innerHTML = '';
+            state.history.forEach(item => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'w-full text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all space-y-1';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                        <span class="font-semibold text-indigo-600">${escapeHtml(item.tone)} · ${escapeHtml(item.depth)}</span>
+                        <span>${escapeHtml(item.timestamp)}</span>
+                    </div>
+                    <p class="text-xs text-slate-700 line-clamp-2">${escapeHtml(item.refined)}</p>
+                `;
+                card.addEventListener('click', () => {
+                    inputTextEl.value = item.original;
+                    state.lastOriginalText = item.original;
+                    state.variants = [{ text: item.refined, changes: ['Restored from session history.'] }];
+                    state.activeVariantIndex = 0;
+                    state.showDiff = false;
+                    updateInputAnalytics();
+                    renderVariants();
+                    historyModal.classList.add('hidden');
+                    showToast('Restored draft from history.', 'info');
+                });
+                historyListEl.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 9. API Key Modal Helpers
+        // ==========================================
+        function updateApiKeyIndicator() {
+            const hasCustomKey = Boolean((localStorage.getItem(STORAGE_KEY_API) || '').trim());
+            apiKeyDot.className = `w-2 h-2 rounded-full ${hasCustomKey ? 'bg-indigo-500' : 'bg-emerald-500'}`;
+            apiKeyBtn.title = hasCustomKey ? 'Using your saved Gemini API key' : 'Automatic preview connection active';
+        }
+
+        function openApiKeyModal() {
+            apiKeyInput.value = localStorage.getItem(STORAGE_KEY_API) || '';
+            apiKeyModal.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 10. Event Listeners
+        // ==========================================
+        // Tone selector
+        document.querySelectorAll('.tone-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.tone = btn.dataset.tone;
+                document.querySelectorAll('.tone-btn').forEach(b => {
+                    b.className = 'tone-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200';
+                });
+                btn.className = 'tone-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm';
+            });
+        });
+
+        // Depth selector
+        document.querySelectorAll('.depth-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.depth = btn.dataset.depth;
+                document.querySelectorAll('.depth-btn').forEach(b => {
+                    b.className = 'depth-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200';
+                });
+                btn.className = 'depth-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm';
+            });
+        });
+
+        // Variant count selector
+        document.querySelectorAll('.variant-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.variantCount = parseInt(btn.dataset.variants, 10);
+                document.querySelectorAll('.variant-btn').forEach(b => {
+                    b.className = 'variant-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-700 hover:bg-slate-200';
+                });
+                btn.className = 'variant-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm';
+            });
+        });
+
+        // Live metrics updates
+        inputTextEl.addEventListener('input', updateInputAnalytics);
+        outputTextEl.addEventListener('input', () => {
+            if (state.variants[state.activeVariantIndex]) {
+                state.variants[state.activeVariantIndex].text = outputTextEl.value;
+            }
+            updateOutputAnalytics();
+        });
+
+        // Primary action
+        processBtn.addEventListener('click', handleProcess);
+
+        // Sample & Clear
+        sampleBtn.addEventListener('click', () => {
+            inputTextEl.value = SAMPLE_TEXT;
+            updateInputAnalytics();
+            showToast('Sample paragraph loaded.', 'info');
+        });
+
+        clearBtn.addEventListener('click', () => {
+            inputTextEl.value = '';
+            outputTextEl.value = '';
+            state.variants = [];
+            state.showDiff = false;
+            updateInputAnalytics();
+            updateOutputAnalytics();
+            outputTextEl.classList.add('hidden');
+            diffViewEl.classList.add('hidden');
+            variantTabsBar.classList.add('hidden');
+            improvementsCard.classList.add('hidden');
+            changePercentBadge.classList.add('hidden');
+            emptyStateEl.classList.remove('hidden');
+            copyBtn.disabled = true;
+            iterateBtn.disabled = true;
+            diffToggleBtn.disabled = true;
+        });
+
+        // Diff toggle
+        diffToggleBtn.addEventListener('click', () => {
+            state.showDiff = !state.showDiff;
+            renderVariants();
+        });
+
+        // Re-edit loop
+        iterateBtn.addEventListener('click', () => {
+            if (!outputTextEl.value.trim()) return;
+            inputTextEl.value = outputTextEl.value;
+            updateInputAnalytics();
+            showToast('Moved refined text to input for a second pass.', 'info');
+        });
+
+        // Copy with execCommand fallback for iFrames
+        copyBtn.addEventListener('click', () => {
+            const textToCopy = outputTextEl.value;
+            if (!textToCopy) return;
+            const temp = document.createElement('textarea');
+            temp.value = textToCopy;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied refined text to clipboard!', 'success');
+            } catch {
+                showToast('Could not copy automatically—please select and copy.', 'warning');
+            }
+            document.body.removeChild(temp);
+        });
+
+        // API Key Modal events
+        apiKeyBtn.addEventListener('click', openApiKeyModal);
+        closeApiModalBtn.addEventListener('click', () => apiKeyModal.classList.add('hidden'));
+        apiKeyModal.addEventListener('click', (e) => {
+            if (e.target === apiKeyModal) apiKeyModal.classList.add('hidden');
+        });
+        saveApiKeyBtn.addEventListener('click', () => {
+            const val = apiKeyInput.value.trim();
+            if (val) {
+                localStorage.setItem(STORAGE_KEY_API, val);
+                showToast('API key saved locally in your browser.', 'success');
+            } else {
+                localStorage.removeItem(STORAGE_KEY_API);
+                showToast('Cleared custom API key.', 'info');
+            }
+            updateApiKeyIndicator();
+            apiKeyModal.classList.add('hidden');
+        });
+        clearApiKeyBtn.addEventListener('click', () => {
+            localStorage.removeItem(STORAGE_KEY_API);
+            apiKeyInput.value = '';
+            updateApiKeyIndicator();
+            showToast('Custom API key removed.', 'info');
+        });
+
+        // History Modal events
+        historyBtn.addEventListener('click', () => {
+            renderHistoryList();
+            historyModal.classList.remove('hidden');
+        });
+        closeHistoryModalBtn.addEventListener('click', () => historyModal.classList.add('hidden'));
+        historyModal.addEventListener('click', (e) => {
+            if (e.target === historyModal) historyModal.classList.add('hidden');
+        });
+        clearHistoryBtn.addEventListener('click', () => {
+            state.history = [];
+            localStorage.removeItem(STORAGE_KEY_HISTORY);
+            historyCountEl.textContent = '0';
+            renderHistoryList();
+            showToast('History cleared.', 'info');
+        });
+
+        // Initialize on load
+        loadHistory();
+        updateApiKeyIndicator();
+        updateInputAnalytics();
+    </script>
+</body>
+</html>
